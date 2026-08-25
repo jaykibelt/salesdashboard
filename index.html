@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM Sales Dashboard — Analytics & Performance</title>
+  <meta name="description" content="Real-time SIM sales analytics dashboard with KPIs, charts, trends, and staff performance tracking." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+  <div class="dashboard-layout">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">📶</div>
+        <div>
+          <h1>SIMDash</h1>
+          <span>Sales Analytics</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <button class="nav-item active" data-section="section-kpi">
+          <span class="nav-icon">📊</span>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-section="section-charts">
+          <span class="nav-icon">📈</span>
+          <span>Revenue Trends</span>
+        </button>
+        <button class="nav-item" data-section="section-destinations">
+          <span class="nav-icon">🌍</span>
+          <span>Destination Sales</span>
+        </button>
+
+        <div class="nav-section-title">Analysis</div>
+        <button class="nav-item" data-section="section-employees">
+          <span class="nav-icon">👥</span>
+          <span>Staff Performance</span>
+        </button>
+        <button class="nav-item" data-section="section-products">
+          <span class="nav-icon">🏆</span>
+          <span>Top Products</span>
+        </button>
+
+        <div class="nav-section-title">Data</div>
+        <button class="nav-item" data-section="section-table">
+          <span class="nav-icon">📋</span>
+          <span>Order Records</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span id="api-status-text" style="font-size: 0.78rem; color: var(--clr-text-muted);">Connecting...</span>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="header">
+        <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+        <div class="header-left">
+          <h2>Dashboard Overview</h2>
+          <span id="header-date" class="header-date">Loading...</span>
+        </div>
+        <div class="header-right">
+          <button class="header-btn" aria-label="Notifications" title="Notifications">🔔<span class="badge">3</span></button>
+          <button class="header-btn" aria-label="Settings" title="Settings">⚙️</button>
+          <div class="header-avatar" title="Admin">A</div>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+
+        <!-- ===== Filter Bar ===== -->
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label for="filter-date-from">From</label>
+            <input type="date" id="filter-date-from" class="filter-input" />
+          </div>
+          <div class="filter-group">
+            <label for="filter-date-to">To</label>
+            <input type="date" id="filter-date-to" class="filter-input" />
+          </div>
+          <div class="filter-group">
+            <label for="filter-staff">Staff</label>
+            <select id="filter-staff" class="filter-select">
+              <option value="all">All Staff</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-sim-mode">SIM Type</label>
+            <select id="filter-sim-mode" class="filter-select">
+              <option value="all">All Types</option>
+              <option value="1">Plastic SIM</option>
+              <option value="2">eSIM</option>
+            </select>
+          </div>
+          <button id="filter-apply" class="filter-btn">🔍 Apply</button>
+          <button id="filter-reset" class="filter-btn secondary">↻ Reset</button>
+          <div class="filter-spacer"></div>
+          <div class="filter-group" style="gap:4px;">
+            <button class="filter-btn secondary" data-quick-filter="today" style="padding:6px 12px; font-size:0.75rem;">Today</button>
+            <button class="filter-btn secondary" data-quick-filter="7d" style="padding:6px 12px; font-size:0.75rem;">7D</button>
+            <button class="filter-btn secondary" data-quick-filter="30d" style="padding:6px 12px; font-size:0.75rem;">30D</button>
+            <button class="filter-btn secondary active" data-quick-filter="90d" style="padding:6px 12px; font-size:0.75rem;">90D</button>
+            <button class="filter-btn secondary" data-quick-filter="all" style="padding:6px 12px; font-size:0.75rem;">All</button>
+          </div>
+        </div>
+
+        <!-- ===== KPI Cards ===== -->
+        <section id="section-kpi" class="kpi-grid">
+          <!-- Today's Sales -->
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <div class="kpi-icon">🛒</div>
+              <span class="kpi-trend up">Today</span>
+            </div>
+            <div id="kpi-today-sales" class="kpi-value">—</div>
+            <div class="kpi-label">Today's Sales</div>
+          </div>
+
+          <!-- Today's Revenue -->
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <div class="kpi-icon">💰</div>
+              <span class="kpi-trend up">Today</span>
+            </div>
+            <div id="kpi-today-revenue" class="kpi-value">—</div>
+            <div class="kpi-label">Today's Revenue</div>
+          </div>
+
+          <!-- MTD Sales -->
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <div class="kpi-icon">📱</div>
+              <span class="kpi-trend up">MTD</span>
+            </div>
+            <div id="kpi-mtd-sales" class="kpi-value">—</div>
+            <div class="kpi-label">Month-to-Date Sales</div>
+          </div>
+
+          <!-- MTD Revenue -->
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <div class="kpi-icon">📈</div>
+              <span class="kpi-trend up">MTD</span>
+            </div>
+            <div id="kpi-mtd-revenue" class="kpi-value">—</div>
+            <div class="kpi-label">Month-to-Date Revenue</div>
+          </div>
+        </section>
+
+        <!-- ===== Filtered Period Summary ===== -->
+        <section class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <div class="kpi-icon">📦</div>
+              <span class="kpi-trend up">Period</span>
+            </div>
+            <div id="kpi-total-orders" class="kpi-value">—</div>
+            <div class="kpi-label">Total Orders (Filtered)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <div class="kpi-icon">💎</div>
+              <span class="kpi-trend up">Period</span>
+            </div>
+            <div id="kpi-total-revenue" class="kpi-value">—</div>
+            <div class="kpi-label">Total Revenue (Filtered)</div>
+          </div>
+        </section>
+
+        <!-- ===== Revenue Trend + SIM Types ===== -->
+        <section id="section-charts" class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <h3>Revenue & Orders Trend</h3>
+              <span class="chart-badge">Daily</span>
+            </div>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="chart-revenue-trend"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <h3>SIM Type Distribution</h3>
+              <span class="chart-badge">eSIM vs Plastic</span>
+            </div>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="chart-sim-types"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Destination Sales + Employee Performance ===== -->
+        <section id="section-destinations" class="charts-grid equal">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <h3>Top Destination Sales</h3>
+              <span class="chart-badge">By Country</span>
+            </div>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="chart-destinations"></canvas>
+            </div>
+          </div>
+
+          <div id="section-employees" class="chart-card">
+            <div class="chart-card-header">
+              <h3>Staff Performance</h3>
+              <span class="chart-badge">MTD vs Today</span>
+            </div>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="chart-employees"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Top Products ===== -->
+        <section id="section-products" class="charts-grid" style="grid-template-columns: 1fr;">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <h3>Top Selling Products</h3>
+              <span class="chart-badge">Top 10</span>
+            </div>
+            <div class="chart-container" style="height: 350px;">
+              <canvas id="chart-top-products"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Orders Table ===== -->
+        <section id="section-table" class="table-card">
+          <div class="table-header">
+            <h3>📋 Order Records</h3>
+            <div class="table-search">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="table-search-input" placeholder="Search orders..." />
+            </div>
+          </div>
+
+          <div class="data-table-wrapper">
+            <table class="data-table" id="sales-table">
+              <thead>
+                <tr>
+                  <th data-sort="order_date_time">Date <span class="sort-icon">↕</span></th>
+                  <th data-sort="productName">Product <span class="sort-icon">↕</span></th>
+                  <th data-sort="simType">Type <span class="sort-icon">↕</span></th>
+                  <th data-sort="staffName">Staff <span class="sort-icon">↕</span></th>
+                  <th data-sort="revenue">Revenue <span class="sort-icon">↕</span></th>
+                  <th data-sort="discount_amount">Discount <span class="sort-icon">↕</span></th>
+                  <th data-sort="order_no">Order # <span class="sort-icon">↕</span></th>
+                </tr>
+              </thead>
+              <tbody id="sales-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="table-pagination">
+            <span id="page-info" class="page-info">Loading...</span>
+            <div id="pagination-btns" class="pagination-btns"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
